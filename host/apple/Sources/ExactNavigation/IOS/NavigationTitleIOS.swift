@@ -980,7 +980,9 @@ extension NavigationHost {
         guard #available(iOS 18.0, *), let tabs = tabController, (tabs as? TabController)?.changes ?? 0 == 0,
               selectedTabStack(tabs) === nav else { return }
         // A cancelled pop's source comes back before it is in the stack again; More's list is not a route, so read the routes only
-        let routes = nav.stackRoutes
+        // A route the app removed is beneath nothing: an animated `setViewControllers` that pops it keeps it in
+        // `viewControllers`, before the route it reveals, until the transition ends (iOS 27.2).
+        let routes = nav.stackRoutes.filter { route in route === c || !retiringRoutes.allObjects.contains { $0 === route } }
         let stack = routes.contains { $0 === c } ? routes : routes + [c]
         // However the transition ends (a custom interactive pop's cancel tells
         // the delegate nothing), the stack it leaves takes its wish then.
