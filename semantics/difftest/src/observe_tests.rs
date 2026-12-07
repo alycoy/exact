@@ -1161,26 +1161,49 @@ component Child
     let (lines, _) = observe::run(plan.clone(), Oracle::for_case(&plan, &case), &case.events);
     let steps = crate::chunks(&lines);
     assert_eq!(steps.len(), 3, "{lines:?}");
+    fn field<'a>(step: &'a [String], prefix: &str) -> &'a str {
+        step.iter()
+            .find_map(|l| l.strip_prefix(prefix))
+            .unwrap_or_else(|| panic!("missing `{prefix}` in {step:?}"))
+    }
+    let mut slots = Vec::new();
+    let mut doubled = Vec::new();
     for step in &steps {
-        assert!(step.iter().any(|l| l.starts_with("slot n ")), "{step:?}");
-        assert!(step.iter().any(|l| l.starts_with("store n ")), "{step:?}");
-        assert!(
-            step.iter().any(|l| l.starts_with("derive doubled ")),
-            "{step:?}"
-        );
-        assert!(
-            step.iter().any(|l| l.starts_with("resource info ")),
-            "{step:?}"
-        );
+        let n = field(step, "slot n ");
+        let store = field(step, "store n ");
+        let d = field(step, "derive doubled ");
+        let info = field(step, "resource info ");
+        assert_ne!(store, "-", "persisted slot must decode: {step:?}");
+        assert_eq!(store, n, "persisted slot must match live slot: {step:?}");
+        assert_ne!(info, "-", "resource must be populated: {step:?}");
         assert!(
             !step.iter().any(|l| l.starts_with("derive @argument:")),
             "unsettled derives must stay omitted: {step:?}"
         );
+        slots.push(n);
+        doubled.push(d);
     }
+    assert_ne!(slots[1], slots[0], "bump must advance slot n: {steps:?}");
+    assert_ne!(
+        doubled[1], doubled[0],
+        "bump must advance derive doubled: {steps:?}"
+    );
+    assert_eq!(slots[2], slots[1], "{steps:?}");
+    assert_eq!(doubled[2], doubled[1], "{steps:?}");
+    assert!(
+        !steps[0].iter().any(|l| l == "command focus \"target\""),
+        "{:?}",
+        steps[0]
+    );
     assert!(
         steps[1].iter().any(|l| l == "command focus \"target\""),
         "{:?}",
         steps[1]
+    );
+    assert!(
+        !steps[2].iter().any(|l| l == "command focus \"target\""),
+        "{:?}",
+        steps[2]
     );
     assert!(
         !steps[2].iter().any(|l| l == "untraced configuration moved"),
