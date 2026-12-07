@@ -234,6 +234,15 @@ final class TabStacksIOSTests: XCTestCase {
     /// whole pop, and the navigation bar leaves sideways with its route. As UIKit starts the pop it
     /// holds the popped route in `viewControllers`, before the root (iOS 27.2).
     func testAnAppsPopToARootWhoseTablistIsHiddenKeepsTheTabBarHidden() throws {
+        try popToHiddenTablistRoot(by: "back-detail", removed: true)
+    }
+
+    /// The same pop made by naming the root while Detail stays declared: no route is removed.
+    func testAnAppsPopToARootWhoseTablistIsHiddenKeepsTheTabBarHiddenWhenTheRouteStays() throws {
+        try popToHiddenTablistRoot(by: "root-detail", removed: false)
+    }
+
+    private func popToHiddenTablistRoot(by testId: String, removed: Bool) throws {
         guard #available(iOS 18.0, *) else { throw XCTSkip("isTabBarHidden requires iOS 18") }
         let session = try fixture("hidden-tablist", plan: "EXACT_HIDDEN_TABLIST_PLAN")
         let navigation = session.presenter.navigationHost
@@ -254,9 +263,10 @@ final class TabStacksIOSTests: XCTestCase {
         }
         RunLoop.main.add(timer, forMode: .common)
         defer { timer.invalidate() }
-        try press(session, "back-detail")
+        try press(session, testId)
         XCTAssertNotNil(nav.transitionCoordinator, "the pop animates")
         waitFor("popped to the root") { nav.viewControllers.count == 1 && settled() }
+        XCTAssertEqual(session.presenter.views.values.contains { $0.props["testId"] == "route-detail" }, !removed, "Detail stays declared only when the pop keeps it")
         XCTAssertFalse(shown, "the tab bar stayed hidden")
         XCTAssertTrue(tabs.isTabBarHidden)
         XCTAssertEqual(lowest, top, accuracy: 0.5, "the navigation bar did not slide up")

@@ -1,21 +1,25 @@
 // A drawer app's tabs: the tablist is never shown and the roots draw no bar, while Detail has
-// UIKit's bar and goes back by the app's own action (TabStacksIOSTests).
+// UIKit's bar and goes back by the app's own action (TabStacksIOSTests). Back removes Detail;
+// Root keeps it declared and names the root instead.
 routes nav
   tab home "/"
     detail "/detail"
   tab second "/second"
 
 component HiddenTablist
+  state rooted = false
   action pick(name: string)
     nav = select(nav, name)
   action open
     nav = push(nav, "/detail")
   action back
     nav = back(nav)
+  action root
+    rooted = true
   action follow(url: string)
     nav = go(nav, url)
   view
-    main navigationKey=`${top(nav).id}` navigationBack="back" navigate=follow testId="app" width="100%" height="100%" display="flex" flex-direction="column"
+    main navigationKey=(rooted ? (match first(stack(nav)) { case some(e) => `${e.id}`, case none => "" }) : `${top(nav).id}`) navigationBack="back" navigate=follow testId="app" width="100%" height="100%" display="flex" flex-direction="column"
       column flex=1 min-height=0 position="relative"
         for t in nav.tabs key=t.name
           column role="tabpanel" id=`panel-${t.name}` position="absolute" inset=0
@@ -27,7 +31,8 @@ component HiddenTablist
                       image "symbol:back"
                     text "Detail" role="heading" aria-level=2
                   scroll flex=1 min-height=0
-                    text "Detail"
+                    button press=root testId="root-detail"
+                      text "Root"
               else
                 column navigationKey=`${e.id}` navigationBar="none" testId=`route-${e.name}` position="absolute" inset=0 display="flex" flex-direction="column"
                   button press=open testId="open"
