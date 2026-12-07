@@ -982,7 +982,7 @@ extension NavigationHost {
         // A cancelled pop's source comes back before it is in the stack again; More's list is not a route, so read the routes only.
         // While a stack Exact wrote animates in, read that stack: UIKit's `viewControllers` still holds the routes a pop
         // takes away, before the route it reveals (iOS 27.2).
-        let routes = Array((stackWrites[ObjectIdentifier(nav)] ?? nav.viewControllers).drop { !($0 is RouteSurface) })
+        let routes = Array((stackWrites[ObjectIdentifier(nav)]?.routes ?? nav.viewControllers).drop { !($0 is RouteSurface) })
         let stack = routes.contains { $0 === c } ? routes : routes + [c]
         // However the transition ends (a custom interactive pop's cancel tells
         // the delegate nothing), the stack it leaves takes its wish then.

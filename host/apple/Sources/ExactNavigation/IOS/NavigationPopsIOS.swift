@@ -300,14 +300,16 @@ extension NavigationHost {
         }
         // UIKit calls `willShow` for an animated write after this call returns, while `viewControllers` still holds the
         // stack as it was (iOS 27.2): until the transition the write starts ends, the host reads the written stack.
-        let id = ObjectIdentifier(nav), running = nav.transitionCoordinator
-        stackWrites[id] = routes
+        let id = ObjectIdentifier(nav), running = nav.transitionCoordinator, prior = stackWrites[id]
+        nextStackWriteToken &+= 1
+        let token = nextStackWriteToken
+        stackWrites[id] = (routes, token)
         nav.setViewControllers(routes, animated: animated)
         let transition = nav.transitionCoordinator.flatMap { $0 === running ? nil : $0 }
         let ends = transition?.animate(alongsideTransition: nil) { [weak self] _ in
-            if self?.stackWrites[id]?.elementsEqual(routes, by: ===) == true { self?.stackWrites[id] = nil }
+            if self?.stackWrites[id]?.token == token { self?.stackWrites[id] = nil }
         } ?? false
-        if !ends { stackWrites[id] = nil }
+        if !ends { stackWrites[id] = (running != nil && nav.transitionCoordinator === running) ? prior : nil }
         let held = nav.viewControllers
         if held.elementsEqual(routes, by: ===) {
             stackWriteRefusals.removeValue(forKey: id)
