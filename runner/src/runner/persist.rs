@@ -118,11 +118,22 @@ impl<D: DataSource> Runner<D> {
     /// What the store keeps for persisted state `name`, decoded: `None` when
     /// `name` is not a persisted root slot, or nothing decodable is kept.
     pub fn persisted(&self, name: &str) -> Option<Value> {
-        let row = self
+        let i = self
             .plan
             .slots
             .iter()
-            .find(|s| s.is_persisted() && self.plan.str(s.name) == name)?;
+            .position(|s| s.is_persisted() && self.plan.str(s.name) == name)?;
+        self.persisted_at(i)
+    }
+
+    /// What the store keeps for the plan's `i`th slot, decoded: `None` when
+    /// slot `i` is not a persisted slot or nothing decodable is kept.
+    pub fn persisted_at(&self, i: usize) -> Option<Value> {
+        let row = self.plan.slots.get(i)?;
+        if !row.is_persisted() {
+            return None;
+        }
+        let name = self.plan.str(row.name);
         let prefix = state_prefix(row.persist)?;
         decode(
             &self.plan,
